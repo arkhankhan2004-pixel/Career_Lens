@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Upload, FileText, CheckCircle2, AlertTriangle, Loader2, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Upload, FileText, CheckCircle2, AlertTriangle, Loader2, Trash2, Image as ImageIcon } from 'lucide-react';
 import { resumesApi } from '../api/client';
 
 export const AnalyzerPage: React.FC = () => {
@@ -9,6 +9,8 @@ export const AnalyzerPage: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const docInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadResumes = async () => {
     try {
@@ -38,6 +40,8 @@ export const AnalyzerPage: React.FC = () => {
       setSelected(full);
       setFile(null);
       setTitle('');
+      if (docInputRef.current) docInputRef.current.value = '';
+      if (imageInputRef.current) imageInputRef.current.value = '';
       await loadResumes();
     } catch (err: any) {
       setError(err.message || 'Upload failed');
@@ -95,12 +99,52 @@ export const AnalyzerPage: React.FC = () => {
         <div className="md:col-span-5">
           <label className="block text-xs font-medium text-slate-400 mb-1">Select PDF, DOCX, or Image (Max 10 MB)</label>
           <input
+            ref={docInputRef}
             type="file"
-            accept=".pdf,.docx,.png,.jpg,.jpeg,.webp"
-            required
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
-            className="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-medium hover:file:bg-emerald-500"
+            accept="application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp,image/*,.pdf,.docx,.png,.jpg,.jpeg,.webp"
+            onChange={(e) => {
+              const chosen = e.target.files?.[0] || null;
+              if (chosen) {
+                setFile(chosen);
+                setError('');
+              }
+            }}
+            className="hidden"
           />
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/*,.png,.jpg,.jpeg,.webp"
+            onChange={(e) => {
+              const chosen = e.target.files?.[0] || null;
+              if (chosen) {
+                setFile(chosen);
+                setError('');
+              }
+            }}
+            className="hidden"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => docInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              PDF / DOCX
+            </button>
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition-colors"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              Select Image
+            </button>
+            <span className="text-xs text-slate-400 truncate max-w-[180px]">
+              {file ? file.name : 'No file selected'}
+            </span>
+          </div>
         </div>
         <div className="md:col-span-3">
           <button
